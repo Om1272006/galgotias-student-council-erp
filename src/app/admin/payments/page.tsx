@@ -46,7 +46,10 @@ export default function AdminPaymentsPage() {
       const res = await fetch('/api/admin/payments', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ registrationMode: mode }),
+        body: JSON.stringify({
+          registrationMode: mode,
+          razorpayEnabled: mode === 'PAYMENT_REQUIRED',
+        }),
       });
       if (res.ok) {
         fetchPaymentData();
