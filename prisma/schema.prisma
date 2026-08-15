@@ -1,0 +1,174 @@
+// Prisma Schema for Galgotias Student Council (GSC) ERP (PostgreSQL & Vercel Production)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String     @id @default(cuid())
+  name                String
+  username            String     @unique
+  email               String?
+  phone               String?
+  passwordHash        String
+  role                String     @default("CLUB_HEAD") // CORE_ADMIN, CLUB_HEAD, STAFF
+  clubId              String?
+  isActive            Boolean    @default(true)
+  mustChangePassword  Boolean    @default(false)
+  lastLoginAt         DateTime?
+  failedLoginAttempts Int        @default(0)
+  lockoutUntil        DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  club                Club?      @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  auditLogs           AuditLog[]
+
+  @@index([role])
+  @@index([clubId])
+  @@index([username])
+}
+
+model Club {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  name        String
+  description String
+  category    String         @default("Cultural & Technical")
+  fee         Float          @default(0)
+  capacity    Int?           // null means unlimited
+  isOpen      Boolean        @default(true)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  heads         User[]
+  registrations Registration[]
+
+  @@index([code])
+  @@index([isOpen])
+  @@index([isActive])
+}
+
+model Registration {
+  id                 String    @id @default(cuid())
+  registrationId     String    @unique // Format: GSC-2026-000001
+  studentName        String
+  course             String
+  admissionNumber    String
+  phone              String
+  email              String?
+  clubId             String
+  paymentStatus      String    @default("PAYMENT_DISABLED") // PAYMENT_DISABLED, PAYMENT_PENDING, PAYMENT_SUCCESS, PAYMENT_FAILED, PAYMENT_REFUNDED
+  registrationStatus String    @default("REGISTERED")       // REGISTERED, PAYMENT_PENDING, PAYMENT_FAILED, PAYMENT_DISABLED
+  amountPaid         Float     @default(0)
+  paymentId          String?
+  orderId            String?
+  customData         String?   // JSON object storing answers to dynamic custom fields
+  ipAddress          String?
+  userAgent          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  club               Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  payments           Payment[]
+
+  @@unique([admissionNumber, clubId], name: "unique_admission_per_club")
+  @@index([registrationId])
+  @@index([admissionNumber])
+  @@index([phone])
+  @@index([clubId])
+  @@index([paymentStatus])
+  @@index([registrationStatus])
+  @@index([createdAt])
+}
+
+model FormField {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  label       String
+  type        String    @default("text")
+  placeholder String?
+  options     String?
+  required    Boolean   @default(false)
+  order       Int       @default(0)
+  isActive    Boolean   @default(true)
+  isDefault   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([order])
+  @@index([isActive])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  registrationId String
+  orderId        String        @unique
+  paymentId      String?       @unique
+  signature      String?
+  amount         Float
+  currency       String        @default("INR")
+  status         String        @default("PENDING")
+  method         String?
+  errorReason    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  registration   Registration  @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([registrationId])
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([status])
+}
+
+model PaymentEvent {
+  id          String    @id @default(cuid())
+  eventId     String    @unique
+  eventType   String
+  payload     String
+  verified    Boolean   @default(false)
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([eventId])
+  @@index([eventType])
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  isPublic    Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@index([key])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  userName   String?
+  role       String?
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([entityType])
+  @@index([userId])
+  @@index([createdAt])
+}

@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  gsc-erp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: galgotias-student-council-erp
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=file:/app/prisma/data/dev.db
+      - JWT_SECRET=super_secure_gsc_jwt_secret_key_2026_change_in_production
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=Admin@GSC2026#Secure
+      # Razorpay Credentials (LIVE Account Configured)
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-rzp_live_TQ8lDQbXP5xcSQ}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-Ws7etNUqCWyGfrnsVP8uHvUw}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET:-gsc_live_webhook_secret_2026}
+      - NEXT_PUBLIC_RAZORPAY_KEY_ID=${NEXT_PUBLIC_RAZORPAY_KEY_ID:-rzp_live_TQ8lDQbXP5xcSQ}
+    volumes:
+      - gsc_db_data:/app/prisma/data
+    restart: always
+
+volumes:
+  gsc_db_data:
